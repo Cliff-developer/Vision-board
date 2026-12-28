@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vision board</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Cormorant+Garamond&family=Space+Mono&family=Caveat:wght@700&family=Archivo+Black&family=Karla:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#0d1c22">
+</head>
+<body>
+<header><h1>Vision board</h1><div class="tools"><select id="look" aria-label="Look"><option value="cork">Pinboard</option><option value="gallery">Gallery</option><option value="neon">Neon grid</option><option value="scrapbook">Scrapbook</option><option value="bold">Bold poster</option></select><button id="mode">Dark mode</button><button id="today">Today</button><button id="wall">Wallpaper</button><button id="focus">Focus mode</button><button class="main" id="add">Add a goal</button></div></header>
+<nav id="filters" aria-label="Categories"></nav>
+<main id="board"><p id="empty"></p></main>
+<dialog id="dlg" aria-label="Goal">
+<label>Goal<input id="title" maxlength="80" placeholder="What do you want to see happen?"></label>
+<label>Why it matters<input id="why" maxlength="140"></label>
+<label>Target date<input id="date" type="date"></label>
+<label>Next steps, one per line<textarea id="steps" rows="3"></textarea></label>
+<label>Category<select id="cat"></select></label>
+<label>Photo (optional)<input id="photo" type="file" accept="image/*"></label>
+<p id="msg" role="status"></p>
+<div class="row"><button id="del">Delete</button><button id="cancel">Cancel</button><button class="main" id="save">Save goal</button></div>
+</dialog>
+<dialog id="show" aria-label="Focus mode"><div id="slide"></div><button id="close">Close</button></dialog>
+<dialog id="daily" aria-label="Today"><div id="dayview"></div><button class="main" id="dayclose">Open my board</button></dialog>
+<dialog id="paper" aria-label="Wallpaper"><div class="row"><button data-size="1080x1920">Phone</button><button data-size="1920x1080">Laptop</button><button id="paperclose">Close</button></div><img id="preview" alt="Wallpaper preview" hidden><a id="dl" hidden>Download image</a></dialog>
+<script src="app.js"></script>
+<script src="sync.js"></script>
+</body>
+</html>
