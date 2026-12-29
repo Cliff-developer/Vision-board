@@ -197,7 +197,7 @@ shrink = file => file.type !== 'image/gif' ? shrinkStill(file) : new Promise((ok
 
 // Paste an image with Ctrl+V or Cmd+V
 document.addEventListener('paste', e => {
-  if ($('show').open) return;
+  if (document.querySelector('dialog[open]:not(#dlg)')) return;
   const item = [...e.clipboardData.items].find(i => i.type.startsWith('image/'));
   const file = item && item.getAsFile();
   if (!file && dlg.open) return; // let text paste into the fields

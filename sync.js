@@ -87,3 +87,4 @@ $('token').onchange = () => { keep('token', $('token').value.trim()); sync(); };
 $('up').onclick = () => sync('up');
 $('down').onclick = () => sync('down');
 $('syncclose').onclick = () => $('syncbox').close();
+$('syncbox').addEventListener('paste', e => e.stopPropagation());
