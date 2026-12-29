@@ -1,6 +1,6 @@
 // Network first, so your edits show up; the cache is used when offline.
-const CACHE = 'vision-board-v5';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'sync.js', 'manifest.json', 'icon.svg'];
+const CACHE = 'vision-board-v6';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'sync.js', 'menu.js', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(location.origin)) return;
