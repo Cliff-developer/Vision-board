@@ -26,6 +26,7 @@ async function findGist() {
 }
 
 // Each image or GIF is its own file in the gist, so the board as a whole can be large
+const PART = 700000; // small requests, so GitHub accepts them
 const nameFor = data => {
   let h = 0;
   for (let i = 0; i < data.length; i++) h = (h * 31 + data.charCodeAt(i)) | 0;
@@ -36,17 +37,16 @@ async function upload(gist) {
   const sent = saved('dirty'), images = {};
   const list = goals.map(g => {
     if (!g.img) return g;
-    if (g.img.length > 9.5e6) throw new Error('"' + g.title + '" has a GIF over 7 MB. Use a smaller one.');
-    const name = nameFor(g.img);
-    images[name] = g.img;
-    return { ...g, img: name };
+    const name = nameFor(g.img), count = Math.ceil(g.img.length / PART);
+    for (let p = 0; p < count; p++) images[name + '.' + p] = g.img.slice(p * PART, (p + 1) * PART);
+    return { ...g, img: name + '|' + count };
   });
   if (!gist) gist = await api('/gists', 'POST', { description: 'Vision board data', public: false, files: { [FILE]: { content: '[]' } } });
 
   // Send only new images, one at a time
   const fresh = Object.keys(images).filter(n => !gist.files[n]);
   for (let i = 0; i < fresh.length; i++) {
-    say('Uploading image ' + (i + 1) + ' of ' + fresh.length + '…');
+    say('Uploading part ' + (i + 1) + ' of ' + fresh.length + '…');
     await api('/gists/' + gist.id, 'PATCH', { files: { [fresh[i]]: { content: images[fresh[i]] } } });
   }
 
@@ -72,8 +72,14 @@ async function download(gist) {
   for (const g of data) {
     if (!g.img || g.img.startsWith('data:')) continue;
     say('Downloading images…');
-    if (!gist.files[g.img]) throw new Error('An image is missing. Upload again from your main device.');
-    g.img = await read(gist.files[g.img]);
+    const [name, count] = g.img.split('|');
+    const keys = count ? Array.from({ length: +count }, (_, p) => name + '.' + p) : [name];
+    let data_ = '';
+    for (const key of keys) {
+      if (!gist.files[key]) throw new Error('An image is missing. Upload again from your main device.');
+      data_ += await read(gist.files[key]);
+    }
+    g.img = data_;
   }
   loading = true;
   const s = store('readwrite');
@@ -102,7 +108,7 @@ async function sync(choice) {
     else if (newer) await download(gist);
     else if (mine) await upload(gist);
     else say('Up to date.');
-  } catch (e) { say(e.message); }
+  } catch (e) { say(e.message === 'Failed to fetch' ? 'GitHub rejected or dropped the request. Check your connection, then try again.' : e.message); }
   busy = false;
 }
 
