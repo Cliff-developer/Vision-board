@@ -25,21 +25,56 @@ async function findGist() {
   return found && api('/gists/' + found.id);
 }
 
+// Each image or GIF is its own file in the gist, so the board as a whole can be large
+const nameFor = data => {
+  let h = 0;
+  for (let i = 0; i < data.length; i++) h = (h * 31 + data.charCodeAt(i)) | 0;
+  return 'img-' + (h >>> 0).toString(36) + '-' + data.length + '.txt';
+};
+
 async function upload(gist) {
-  const content = JSON.stringify(goals), sent = saved('dirty');
-  if (new Blob([content]).size > 9e6) throw new Error('Board is too big to sync. Remove some large GIFs.');
-  const files = { [FILE]: { content } };
-  const done = gist ? await api('/gists/' + gist.id, 'PATCH', { files })
-                    : await api('/gists', 'POST', { description: 'Vision board data', public: false, files });
+  const sent = saved('dirty'), images = {};
+  const list = goals.map(g => {
+    if (!g.img) return g;
+    if (g.img.length > 9.5e6) throw new Error('"' + g.title + '" has a GIF over 7 MB. Use a smaller one.');
+    const name = nameFor(g.img);
+    images[name] = g.img;
+    return { ...g, img: name };
+  });
+  if (!gist) gist = await api('/gists', 'POST', { description: 'Vision board data', public: false, files: { [FILE]: { content: '[]' } } });
+
+  // Send only new images, one at a time
+  const fresh = Object.keys(images).filter(n => !gist.files[n]);
+  for (let i = 0; i < fresh.length; i++) {
+    say('Uploading image ' + (i + 1) + ' of ' + fresh.length + '…');
+    await api('/gists/' + gist.id, 'PATCH', { files: { [fresh[i]]: { content: images[fresh[i]] } } });
+  }
+
+  // Then the goal list, and remove images no goal uses
+  const files = { [FILE]: { content: JSON.stringify(list) } };
+  Object.keys(gist.files).forEach(n => { if (n.startsWith('img-') && !images[n]) files[n] = null; });
+  const done = await api('/gists/' + gist.id, 'PATCH', { files });
   keep('seen', done.updated_at);
   if (saved('dirty') === sent) keep('dirty', '');
   say('Uploaded.');
 }
 
+async function read(file) {
+  if (!file.truncated) return file.content;
+  const res = await fetch(file.raw_url);
+  if (!res.ok) throw new Error('Could not download part of your board. Try again.');
+  return res.text();
+}
+
 async function download(gist) {
   if (!gist) throw new Error('No saved board yet. Upload from your main device first.');
-  const file = gist.files[FILE];
-  const data = JSON.parse(file.truncated ? await (await fetch(file.raw_url)).text() : file.content);
+  const data = JSON.parse(await read(gist.files[FILE]));
+  for (const g of data) {
+    if (!g.img || g.img.startsWith('data:')) continue;
+    say('Downloading images…');
+    if (!gist.files[g.img]) throw new Error('An image is missing. Upload again from your main device.');
+    g.img = await read(gist.files[g.img]);
+  }
   loading = true;
   const s = store('readwrite');
   s.clear(); data.forEach(g => s.put(g));
@@ -87,4 +122,6 @@ $('token').onchange = () => { keep('token', $('token').value.trim()); sync(); };
 $('up').onclick = () => sync('up');
 $('down').onclick = () => sync('down');
 $('syncclose').onclick = () => $('syncbox').close();
+
+// Keep pasting in this box away from the goal box
 $('syncbox').addEventListener('paste', e => e.stopPropagation());
