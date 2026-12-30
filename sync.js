@@ -103,7 +103,7 @@ async function sync(choice) {
     else if (choice === 'down') await download(gist);
     else if (newer && (mine || (!saved('seen') && goals.length))) {
       say('This device and the saved board differ. Choose Upload or Download.');
-      if (!$('syncbox').open) $('syncbox').showModal();
+      
     }
     else if (newer) await download(gist);
     else if (mine) await upload(gist);
